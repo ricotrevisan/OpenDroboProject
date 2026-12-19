@@ -1,0 +1,57 @@
+name: Rust Hardware Bench
+
+on:
+  pull_request:
+    paths: ["rust/**", "beyondraid/open_beyondraid/**", ".github/workflows/rust.yml"]
+  push:
+    branches: [main]
+    paths: ["rust/**", "beyondraid/open_beyondraid/**", ".github/workflows/rust.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    name: Rust tests and binaries (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install stable --profile minimal --no-self-update
+      - name: Install GPUI linker libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libwayland-dev udev
+      - name: Run offline tests including Python interop
+        run: cargo test --workspace --locked --features gpui/runtime_shaders
+      - name: Build the CLI, daemon and desktop app
+        run: cargo build --workspace --bins --locked --features gpui/runtime_shaders
+      - name: Verify Linux service files
+        if: runner.os == 'Linux'
+        run: |
+          udevadm verify --resolve-names=never opendrobo-daemon/systemd/90-opendrobo-5d.rules
+          systemd-sysusers --dry-run "$PWD/opendrobo-daemon/systemd/opendrobo.conf"
+          # Point /usr/local/bin/ at the build to check both units without installing them.
+          unit="$RUNNER_TEMP/opendrobo-daemon.service"
+          mkdir -p "$unit.d"
+          export SYSTEMD_UNIT_PATH="$RUNNER_TEMP:"
+          for file in opendrobo-daemon.service 5d.conf; do
+            out="$unit"
+            if [ "$file" = 5d.conf ]; then out="$unit.d/$file"; fi
+            awk -v bin="$PWD/target/debug/" '{gsub("/usr/local/bin/", bin); print}' "opendrobo-daemon/systemd/$file" > "$out"
+            systemd-analyze verify "$unit"
+          done
