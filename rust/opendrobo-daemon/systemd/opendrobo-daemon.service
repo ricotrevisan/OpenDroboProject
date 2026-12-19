@@ -1,0 +1,33 @@
+[Unit]
+Description=OpenDrobo Hardware Bench daemon
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+Type=exec
+User=opendrobo
+Group=opendrobo
+StateDirectory=opendrobo
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=token:/etc/opendrobo/token
+Environment=OPENDROBO_BIND=127.0.0.1:9085
+ExecStart=/usr/local/bin/opendrobo-daemon --bind ${OPENDROBO_BIND} --token-file %d/token --workspace /var/lib/opendrobo
+Restart=on-failure
+RestartSec=10s
+# Invalid daemon arguments (2) or systemd credential setup failure (243).
+RestartPreventExitStatus=2 243
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+DevicePolicy=closed
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

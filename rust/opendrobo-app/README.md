@@ -57,7 +57,7 @@ cd rust && cargo run -p opendrobo-app
 Initializes four safe file-backed pools in `~/.local/state/opendrobo-app-bench` (mode `0700`, never touches `/dev/*` or `/mnt/*`): **Studio** (`OBR2` 5-bay DDR with empty Bay 4), **Vault** (`OBR2` 8-bay TDR), **Gen3** (`OBR1` 4-bay SDR), and **Archive RO** (`OBR1` 5-bay Strict Read-Only).
 
 ### 2. Remote Host Over Tailscale (`opendrobo-daemon`)
-On `basement2` (bound strictly to its Tailscale IP with a bearer token):
+For automatic startup with a persistent bearer token, see [Install the Linux daemon with systemd](../opendrobo-daemon/README.md). For a one-off session on the Linux host:
 ```bash
 cd rust && cargo run -p opendrobo-daemon -- \
   --bind <basement2-tailscale-ip>:9085 \

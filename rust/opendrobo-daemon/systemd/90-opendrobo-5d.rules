@@ -1,0 +1,2 @@
+# Optional: one Drobo 5D. Match the SCSI generic interface, never a block device.
+SUBSYSTEM=="scsi_generic", KERNEL=="sg[0-9]*", ATTRS{vendor}=="Drobo", ATTRS{model}=="5D", GROUP="opendrobo", MODE="0640", SYMLINK+="opendrobo5d", TAG+="systemd", ENV{SYSTEMD_WANTS}+="opendrobo-daemon.service"
